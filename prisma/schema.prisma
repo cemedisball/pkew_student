@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EnrollmentStatus {
+  NOT_PROCESSED // ยังไม่ดำเนินการ
+  PENDING_REVIEW // รอตรวจสอบเอกสาร
+  INCOMPLETE_DOCS // เอกสารไม่ครบ/ต้องแก้ไข
+  PASSED_VERIFICATION // ผ่านการตรวจสอบเอกสาร (มีสิทธิ์สอบ)
+  AWAITING_USER_ACTION // (เฟส 3) รอการยืนยันสิทธิ์หลังประกาศผล
+  CONFIRMED // (เฟส 3) ยืนยันสิทธิ์แล้ว
+  WAIVED // (เฟส 3) สละสิทธิ์แล้ว
+  AWAITING_CALL
+
+  CONFIRMED_PENDING_REVIEW // 👈 เพิ่ม: ยืนยันสิทธิ์ (รอตรวจสอบ)
+  CONFIRMED_NEEDS_CORRECTION // 👈 เพิ่ม: ยืนยันสิทธิ์ (แก้ไขเอกสาร)
+  CONFIRMED_APPROVED // 👈 เพิ่ม: ยืนยันสิทธิ์ (เอกสารผ่าน)
+}
+
+model Student {
+  id                  String           @id @default(cuid())
+
+  // --- Fields from Signup Page ---
+  citizenId           String           @unique @db.Char(13)
+  laserCode           String?          // ✅ แก้ไข: ทำให้เป็น Optional
+  firstName           String
+  lastName            String?
+  dateOfBirth         DateTime
+  schoolProvince      String
+  schoolName          String
+  gpaTotal            Float
+  gpaMath             Float
+  gpaScience          Float
+  email               String           @unique
+  password            String
+  enrollmentStatus    EnrollmentStatus @default(NOT_PROCESSED)
+  
+  // --- Status and Document Fields (Phase 2) ---
+  paymentSlipUrl      String?
+  phase2Document1Url  String?
+  examRoom            String?
+  seatNumber          String?
+
+  // ✅ เพิ่ม: Phase 3 Docs ---
+  confirmationLetterUrl String? // หนังสือยืนยันสิทธิ์
+  enrollmentContractUrl String? // สัญญามอบตัว
+  enrollmentFormUrl     String? // ใบมอบตัว
+
+  // ✅ เพิ่ม: ฟิลด์สำหรับติดตามเวลา (Best Practice)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @default(now()) @updatedAt
+}
